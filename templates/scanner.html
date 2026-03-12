@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+
+{% block title %}Scanner - Event Management System{% endblock %}
+
+{% block extra_css %}
+<style>
+    #qr-reader {
+        border: 2px solid #e2e8f0;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .scan-result {
+        padding: 30px;
+        border-radius: 10px;
+        text-align: center;
+        margin-top: 20px;
+    }
+
+    .scan-result.success {
+        background: #c6f6d5;
+        border: 2px solid #48bb78;
+    }
+
+    .scan-result.error {
+        background: #fed7d7;
+        border: 2px solid #f56565;
+    }
+
+    .result-icon {
+        font-size: 48px;
+        margin-bottom: 15px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="color: white; margin-bottom: 30px;">
+    <h1 style="font-size: 42px;">📷 QR Code Scanner</h1>
+    <p style="font-size: 18px;">Scan attendee QR codes for quick check-in</p>
+</div>
+
+<div id="alert-container"></div>
+
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin-bottom: 30px;">
+    <div class="card">
+        <h2>Camera Scanner</h2>
+
+        <div id="scanner-controls">
+            <p style="margin: 20px 0; color: #718096;">Click the button to start scanning QR codes</p>
+            <button id="startScanBtn" class="btn btn-primary btn-large" style="padding: 15px 40px; font-size: 18px;">Start Scanner</button>
+        </div>
+
+        <div id="qr-reader" style="display: none;"></div>
+
+        <div id="scan-result"></div>
+    </div>
+
+    <div class="card">
+        <h2>Manual Entry</h2>
+        <p style="margin: 15px 0; color: #718096;">Can't scan? Enter email or ID manually</p>
+
+        <div>
+            <label style="margin-bottom: 10px;">Select Event:</label>
+            <select id="eventSelectScanner" class="input" style="margin-bottom: 15px;">
+                <option value="">Loading...</option>
+            </select>
+        </div>
+
+        <input type="text" id="manualInput" class="input" placeholder="Enter email or registration ID" style="margin-bottom: 15px;">
+        <button id="manualCheckInBtn" class="btn btn-primary" style="width: 100%;">Check In</button>
+    </div>
+</div>
+
+<div class="card" id="recentCheckIns" style="display: none;">
+    <h2>Recent Check-ins</h2>
+    <div id="recentList"></div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/html5-qrcode"></script>
+<script>
+let html5QrcodeScanner = null;
+let recentCheckIns = [];
+let selectedEventId = null;
+
+$(document).ready(function() {
+    loadEvents();
+
+    $('#eventSelectScanner').change(function() {
+        selectedEventId = $(this).val();
+    });
+
+    $('#startScanBtn').click(startScanner);
+    $('#manualCheckInBtn').click(manualCheckIn);
+});
+
+function loadEvents() {
+    $.ajax({
+        url: '/api/events',
+        success: function(response) {
+            const events = response.data;
+            let options = '<option value="">Select an event</option>';
+            events.forEach(event => {
+                options += `<option value="${event.id}">${event.name}</option>`;
+            });
+            $('#eventSelectScanner').html(options);
+        }
+    });
+}
+
+function startScanner() {
+    $('#scanner-controls').hide();
+    $('#qr-reader').show();
+
+    html5QrcodeScanner = new Html5QrcodeScanner(
+        "qr-reader",
+        { fps: 10, qrbox: { width: 250, height: 250 } }
+    );
+
+    html5QrcodeScanner.render(onScanSuccess, onScanError);
+}
+
+function onScanSuccess(decodedText, decodedResult) {
+    console.log(`Scanned: ${decodedText}`);
+
+    // Pause scanner
+    html5QrcodeScanner.pause(true);
+
+    // Process check-in
+    processCheckIn(decodedText);
+}
+
+function onScanError(errorMessage) {
+    // Ignore scan errors
+}
+
+function processCheckIn(qrData) {
+    $.ajax({
+        url: '/api/checkin/scan',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({ qr_data: qrData }),
+        success: function(response) {
+            const data = response.data;
+            const isAlready = response.already_checked_in;
+
+            $('#scan-result').html(`
+                <div class="scan-result success">
+                    <div class="result-icon">${isAlready ? '⚠️' : '✅'}</div>
+                    <h3>${isAlready ? 'Already Checked In' : 'Check-in Successful!'}</h3>
+                    <div style="background: white; padding: 15px; border-radius: 8px; margin-top: 15px; text-align: left;">
+                        <p><strong>Name:</strong> ${data.name}</p>
+                        <p><strong>Email:</strong> ${data.email}</p>
+                        <p><strong>Time:</strong> ${new Date(data.checked_in_at).toLocaleString()}</p>
+                    </div>
+                </div>
+            `);
+
+            if (!isAlready) {
+                addToRecentCheckIns(data);
+            }
+
+            // Resume scanning after 5 seconds
+            setTimeout(() => {
+                $('#scan-result').html('');
+                if (html5QrcodeScanner) {
+                    html5QrcodeScanner.resume();
+                }
+            }, 5000);
+        },
+        error: function(xhr) {
+            const error = xhr.responseJSON?.error || 'Check-in failed';
+            $('#scan-result').html(`
+                <div class="scan-result error">
+                    <div class="result-icon">❌</div>
+                    <h3>Check-in Failed</h3>
+                    <p>${error}</p>
+                </div>
+            `);
+
+            setTimeout(() => {
+                $('#scan-result').html('');
+                if (html5QrcodeScanner) {
+                    html5QrcodeScanner.resume();
+                }
+            }, 3000);
+        }
+    });
+}
+
+function manualCheckIn() {
+    const identifier = $('#manualInput').val().trim();
+
+    if (!identifier) {
+        showAlert('Please enter email or ID', 'error');
+        return;
+    }
+
+    $.ajax({
+        url: '/api/checkin/manual',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({
+            identifier: identifier,
+            event_id: selectedEventId
+        }),
+        success: function(response) {
+            showAlert(response.message, 'success');
+            $('#manualInput').val('');
+
+            if (!response.already_checked_in) {
+                addToRecentCheckIns(response.data);
+            }
+        },
+        error: function(xhr) {
+            showAlert(xhr.responseJSON?.error || 'Check-in failed', 'error');
+        }
+    });
+}
+
+function addToRecentCheckIns(data) {
+    recentCheckIns.unshift(data);
+    if (recentCheckIns.length > 10) recentCheckIns.pop();
+
+    renderRecentCheckIns();
+}
+
+function renderRecentCheckIns() {
+    if (recentCheckIns.length === 0) {
+        $('#recentCheckIns').hide();
+        return;
+    }
+
+    $('#recentCheckIns').show();
+
+    let html = '';
+    recentCheckIns.forEach(checkIn => {
+        html += `
+            <div style="display: flex; justify-content: space-between; padding: 15px; background: #f7fafc; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid #48bb78;">
+                <div>
+                    <strong>${checkIn.name}</strong>
+                    <div style="color: #718096; font-size: 14px;">${checkIn.email}</div>
+                </div>
+                <div style="color: #4a5568; font-size: 14px;">
+                    ${new Date(checkIn.checked_in_at).toLocaleTimeString()}
+                </div>
+            </div>
+        `;
+    });
+
+    $('#recentList').html(html);
+}
+
+function showAlert(message, type) {
+    const alertClass = type === 'success' ? 'alert-success' : 'alert-error';
+    $('#alert-container').html(`<div class="alert ${alertClass}">${message}</div>`);
+    setTimeout(() => $('#alert-container').html(''), 5000);
+}
+</script>
+{% endblock %}

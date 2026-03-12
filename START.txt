@@ -1,0 +1,140 @@
+========================================
+EVENT MANAGEMENT SYSTEM - QUICK START
+========================================
+
+STEP 1: INSTALL PYTHON DEPENDENCIES
+------------------------------------
+pip install -r requirements.txt
+
+
+STEP 2: GOOGLE CLOUD SETUP
+---------------------------
+1. Go to https://console.cloud.google.com
+2. Create a new project
+3. Enable "Google Sheets API"
+4. Create Service Account:
+   - APIs & Services → Credentials → Create Credentials → Service Account
+   - Download JSON key file
+   - Save as "credentials.json" in project root
+
+5. Share your Google Sheet with the service account email
+   (email is in credentials.json file)
+
+
+STEP 3: GMAIL SETUP
+--------------------
+1. Enable 2-Factor Authentication on Gmail
+2. Generate App Password:
+   - Google Account → Security → App Passwords
+   - Select "Mail" and generate
+   - Copy the 16-character password
+
+
+STEP 4: CONFIGURE ENVIRONMENT
+------------------------------
+1. Edit .env.python file:
+
+SMTP_EMAIL=your_email@gmail.com
+SMTP_PASSWORD=your_16_char_app_password
+
+COMPANY_NAME=Your Company Name
+SUPPORT_EMAIL=support@yourcompany.com
+
+
+STEP 5: RUN THE APPLICATION
+----------------------------
+python app.py
+
+Then open: http://localhost:8000
+
+
+STEP 6: USAGE FLOW
+-------------------
+1. Go to http://localhost:8000/events
+2. Click "Create New Event"
+3. Fill in event details and Google Sheet ID
+   - Sheet ID is in the URL: docs.google.com/spreadsheets/d/SHEET_ID/edit
+4. Customize email header, content, and footer (HTML supported)
+5. Click "Create Event"
+
+6. Go to Dashboard → Select your event
+7. Click "Sync Now" to import registrations from Google Sheets
+8. Click "Send Bulk Emails" to send QR codes to all participants
+
+9. At the event: Go to Scanner page
+10. Click "Start Scanner" and scan QR codes to check in attendees
+
+
+FEATURES
+--------
+✅ Multi-Event Support - Manage multiple events with different forms
+✅ Google Sheets Integration - Auto-sync from Google Form responses
+✅ Custom Email Templates - Personalize header, content, and footer
+✅ QR Code Generation - Unique QR code for each participant
+✅ Mass Email System - Send to all or specific participants
+✅ Real-time Scanner - Quick check-in using camera
+✅ Manual Check-in - Backup option using email/ID
+✅ Export to CSV - Download registration data
+✅ Track Status - Monitor check-ins and email delivery
+
+
+GOOGLE SHEET FORMAT
+-------------------
+Your Google Sheet should have these columns (at minimum):
+- Timestamp (auto from Google Forms)
+- Name
+- Email
+- Phone (optional)
+- Any other custom fields
+
+The system will automatically map these fields.
+
+
+CUSTOMIZING EMAIL TEMPLATE
+---------------------------
+When creating an event, you can customize:
+
+Email Header (HTML):
+<h1>Welcome to My Amazing Event!</h1>
+<p>We're excited to have you!</p>
+
+Email Content (HTML):
+<p>Get ready for an unforgettable experience!</p>
+<p>Remember to bring your ID and arrive 15 minutes early.</p>
+
+Email Footer (HTML):
+<p>Contact us: support@myevent.com</p>
+<p>Follow us on social media @myevent</p>
+
+
+TROUBLESHOOTING
+---------------
+Issue: Can't sync from Google Sheets
+Fix: Ensure service account has edit access to the sheet
+
+Issue: Emails not sending
+Fix: Verify Gmail app password (not regular password)
+
+Issue: Scanner not working
+Fix: Allow camera permissions in browser (works best in Chrome)
+
+
+SUPPORT
+-------
+Check the logs in the console for detailed error messages.
+All services provide clear error messages to help debug issues.
+
+
+PRODUCTION TIPS
+---------------
+1. Use a proper database (PostgreSQL) instead of SQLite
+2. Set up HTTPS with SSL certificates
+3. Use environment variables for secrets
+4. Add authentication for admin pages
+5. Consider using a dedicated email service (SendGrid, AWS SES)
+6. Deploy on cloud platforms (Heroku, Railway, DigitalOcean)
+
+
+========================================
+Ready to manage your events! 🎉
+========================================

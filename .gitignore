@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+events.db
+
+# Environment
+.env
+.env.python
+credentials.json
+
+# QR Codes
+static/qrcodes/
+
+# Node.js (from React version)
+node_modules/
+client/node_modules/
+client/build/
+dist/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Server QR codes
+server/qrcodes/

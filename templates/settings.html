@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - Event Management System{% endblock %}
+
+{% block content %}
+<div style="color: white; margin-bottom: 30px;">
+    <h1 style="font-size: 42px;">⚙️ System Settings</h1>
+    <p style="font-size: 18px;">Configure Google Sheets and Email credentials</p>
+</div>
+
+<div id="alert-container"></div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 30px;">
+    <div class="card">
+        <h2>📊 Google Sheets Configuration</h2>
+        <p style="color: #718096; margin-bottom: 20px;">Paste your Google Service Account JSON credentials below</p>
+
+        <form id="googleForm">
+            <label style="display: block; margin-bottom: 10px; font-weight: 600;">Service Account JSON:</label>
+            <textarea id="googleCredentials" name="google_credentials" class="input" rows="10" placeholder='{"type": "service_account", "project_id": "...", ...}'></textarea>
+
+            <div style="margin-top: 20px;">
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Save Google Credentials</button>
+            </div>
+        </form>
+
+        <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #e2e8f0;">
+            <h3 style="margin-bottom: 10px;">Test Connection</h3>
+            <input type="text" id="testSheetId" class="input" placeholder="Enter Sheet ID to test" style="margin-bottom: 10px;">
+            <button id="testGoogleBtn" class="btn btn-secondary" style="width: 100%;">Test Google Sheets</button>
+        </div>
+
+        <div style="margin-top: 20px; background: #f7fafc; padding: 15px; border-radius: 5px;">
+            <strong>How to get Google credentials:</strong>
+            <ol style="margin-top: 10px; font-size: 14px; line-height: 1.8;">
+                <li>Go to <a href="https://console.cloud.google.com" target="_blank">Google Cloud Console</a></li>
+                <li>Create a project and enable Google Sheets API</li>
+                <li>Create Service Account → Download JSON key</li>
+                <li>Copy the entire JSON content and paste above</li>
+                <li>Share your Google Sheets with the service account email</li>
+            </ol>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>📧 Email Configuration</h2>
+        <p style="color: #718096; margin-bottom: 20px;">Configure SMTP settings for sending emails</p>
+
+        <form id="emailForm">
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 600;">SMTP Server:</label>
+                <input type="text" id="smtpServer" name="smtp_server" class="input" value="smtp.gmail.com">
+            </div>
+
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 600;">SMTP Port:</label>
+                <input type="number" id="smtpPort" name="smtp_port" class="input" value="587">
+            </div>
+
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 600;">Email Address:</label>
+                <input type="email" id="smtpEmail" name="smtp_email" class="input" placeholder="your_email@gmail.com" required>
+            </div>
+
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 600;">App Password:</label>
+                <input type="password" id="smtpPassword" name="smtp_password" class="input" placeholder="16-character app password" required>
+            </div>
+
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 600;">Company Name:</label>
+                <input type="text" id="companyName" name="company_name" class="input" placeholder="Your Company Name">
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 600;">Support Email:</label>
+                <input type="email" id="supportEmail" name="support_email" class="input" placeholder="support@yourcompany.com">
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Save Email Settings</button>
+        </form>
+
+        <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #e2e8f0;">
+            <h3 style="margin-bottom: 10px;">Test Email</h3>
+            <input type="email" id="testEmailAddress" class="input" placeholder="Enter email to test" style="margin-bottom: 10px;">
+            <button id="testEmailBtn" class="btn btn-secondary" style="width: 100%;">Send Test Email</button>
+        </div>
+
+        <div style="margin-top: 20px; background: #f7fafc; padding: 15px; border-radius: 5px;">
+            <strong>How to get Gmail App Password:</strong>
+            <ol style="margin-top: 10px; font-size: 14px; line-height: 1.8;">
+                <li>Enable 2-Factor Authentication on your Gmail</li>
+                <li>Go to <a href="https://myaccount.google.com/apppasswords" target="_blank">App Passwords</a></li>
+                <li>Select "Mail" and generate password</li>
+                <li>Copy the 16-character password and paste above</li>
+            </ol>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h2>📋 Current Configuration Status</h2>
+    <div id="configStatus" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px;">
+        <div style="padding: 15px; background: #f7fafc; border-radius: 5px;">
+            <strong>Google Sheets:</strong>
+            <span id="googleStatus" style="margin-left: 10px;">Loading...</span>
+        </div>
+        <div style="padding: 15px; background: #f7fafc; border-radius: 5px;">
+            <strong>Email Service:</strong>
+            <span id="emailStatus" style="margin-left: 10px;">Loading...</span>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    loadSettings();
+
+    $('#googleForm').submit(function(e) {
+        e.preventDefault();
+        saveGoogleCredentials();
+    });
+
+    $('#emailForm').submit(function(e) {
+        e.preventDefault();
+        saveEmailSettings();
+    });
+
+    $('#testGoogleBtn').click(testGoogleSheets);
+    $('#testEmailBtn').click(testEmail);
+});
+
+function loadSettings() {
+    $.ajax({
+        url: '/api/settings',
+        success: function(response) {
+            const data = response.data;
+
+            // Populate form fields
+            $('#smtpServer').val(data.smtp_server || 'smtp.gmail.com');
+            $('#smtpPort').val(data.smtp_port || 587);
+            $('#smtpEmail').val(data.smtp_email || '');
+            $('#companyName').val(data.company_name || 'Event Management');
+            $('#supportEmail').val(data.support_email || '');
+
+            // Update status
+            $('#googleStatus').html(data.google_configured ?
+                '<span style="color: #48bb78;">✓ Configured</span>' :
+                '<span style="color: #f56565;">✗ Not Configured</span>'
+            );
+
+            $('#emailStatus').html(data.email_configured ?
+                '<span style="color: #48bb78;">✓ Configured</span>' :
+                '<span style="color: #f56565;">✗ Not Configured</span>'
+            );
+        }
+    });
+}
+
+function saveGoogleCredentials() {
+    const credentials = $('#googleCredentials').val().trim();
+
+    if (!credentials) {
+        showAlert('Please paste your Google Service Account JSON', 'error');
+        return;
+    }
+
+    // Validate JSON
+    try {
+        JSON.parse(credentials);
+    } catch (e) {
+        showAlert('Invalid JSON format. Please check your credentials.', 'error');
+        return;
+    }
+
+    $.ajax({
+        url: '/api/settings',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({ google_credentials: credentials }),
+        success: function() {
+            showAlert('Google credentials saved successfully!', 'success');
+            $('#googleCredentials').val('');
+            loadSettings();
+        },
+        error: function(xhr) {
+            showAlert(xhr.responseJSON?.error || 'Failed to save credentials', 'error');
+        }
+    });
+}
+
+function saveEmailSettings() {
+    const data = {
+        smtp_server: $('#smtpServer').val(),
+        smtp_port: parseInt($('#smtpPort').val()),
+        smtp_email: $('#smtpEmail').val(),
+        smtp_password: $('#smtpPassword').val(),
+        company_name: $('#companyName').val(),
+        support_email: $('#supportEmail').val()
+    };
+
+    $.ajax({
+        url: '/api/settings',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify(data),
+        success: function() {
+            showAlert('Email settings saved successfully!', 'success');
+            $('#smtpPassword').val(''); // Clear password field
+            loadSettings();
+        },
+        error: function(xhr) {
+            showAlert(xhr.responseJSON?.error || 'Failed to save settings', 'error');
+        }
+    });
+}
+
+function testGoogleSheets() {
+    const sheetId = $('#testSheetId').val().trim();
+
+    if (!sheetId) {
+        showAlert('Please enter a Sheet ID', 'error');
+        return;
+    }
+
+    $('#testGoogleBtn').prop('disabled', true).text('Testing...');
+
+    $.ajax({
+        url: '/api/settings/test-google',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({ sheet_id: sheetId }),
+        success: function(response) {
+            showAlert(`✅ ${response.message}`, 'success');
+        },
+        error: function(xhr) {
+            showAlert(xhr.responseJSON?.error || 'Connection failed', 'error');
+        },
+        complete: function() {
+            $('#testGoogleBtn').prop('disabled', false).text('Test Google Sheets');
+        }
+    });
+}
+
+function testEmail() {
+    const email = $('#testEmailAddress').val().trim();
+
+    if (!email) {
+        showAlert('Please enter an email address', 'error');
+        return;
+    }
+
+    $('#testEmailBtn').prop('disabled', true).text('Sending...');
+
+    $.ajax({
+        url: '/api/settings/test-email',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({ email: email }),
+        success: function() {
+            showAlert('✅ Test email sent! Check your inbox.', 'success');
+        },
+        error: function(xhr) {
+            showAlert(xhr.responseJSON?.error || 'Failed to send test email', 'error');
+        },
+        complete: function() {
+            $('#testEmailBtn').prop('disabled', false).text('Send Test Email');
+        }
+    });
+}
+
+function showAlert(message, type) {
+    const alertClass = type === 'success' ? 'alert-success' : 'alert-error';
+    $('#alert-container').html(`<div class="alert ${alertClass}">${message}</div>`);
+    setTimeout(() => $('#alert-container').html(''), 5000);
+}
+</script>
+{% endblock %}

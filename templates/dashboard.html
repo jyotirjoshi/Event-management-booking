@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Event Management System{% endblock %}
+
+{% block content %}
+<div style="color: white; margin-bottom: 30px;">
+    <h1 style="font-size: 42px;">Dashboard</h1>
+    <div>
+        <label for="eventSelect" style="margin-right: 10px;">Select Event:</label>
+        <select id="eventSelect" class="input" style="width: auto; display: inline-block; min-width: 300px;">
+            <option value="">Loading...</option>
+        </select>
+    </div>
+</div>
+
+<div id="alert-container"></div>
+
+<div id="stats-container" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px;">
+    <!-- Stats will be loaded here -->
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-bottom: 30px;">
+    <div class="card">
+        <h2>🔄 Sync from Google Sheets</h2>
+        <p style="margin: 15px 0; color: #718096;">Sync latest registrations from your Google Form</p>
+        <button id="syncBtn" class="btn btn-primary" style="width: 100%;">Sync Now</button>
+    </div>
+
+    <div class="card">
+        <h2>📧 Send Bulk Emails</h2>
+        <p style="margin: 15px 0; color: #718096;">Send QR codes to all pending registrations</p>
+        <button id="sendEmailsBtn" class="btn btn-primary" style="width: 100%;">Send Emails</button>
+    </div>
+
+    <div class="card">
+        <h2>✉️ Send Test Email</h2>
+        <input type="email" id="testEmail" class="input" placeholder="Enter test email" style="margin: 15px 0;">
+        <button id="sendTestBtn" class="btn btn-primary" style="width: 100%;">Send Test</button>
+    </div>
+</div>
+
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h2>📋 Registrations</h2>
+        <button id="exportBtn" class="btn btn-success">Export CSV</button>
+    </div>
+
+    <input type="text" id="searchInput" class="input" placeholder="Search by name or email..." style="margin-bottom: 20px;">
+
+    <div id="registrations-container" class="loading">
+        <div class="spinner"></div>
+        <p>Select an event to view registrations</p>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentEventId = null;
+let registrations = [];
+
+$(document).ready(function() {
+    loadEvents();
+
+    $('#eventSelect').change(function() {
+        currentEventId = $(this).val();
+        if (currentEventId) {
+            loadEventData();
+        }
+    });
+
+    $('#syncBtn').click(syncRegistrations);
+    $('#sendEmailsBtn').click(sendBulkEmails);
+    $('#sendTestBtn').click(sendTestEmail);
+    $('#exportBtn').click(exportCSV);
+    $('#searchInput').on('input', renderRegistrations);
+});
+
+function loadEvents() {
+    $.ajax({
+        url: '/api/events',
+        success: function(response) {
+            const events = response.data;
+            let options = '<option value="">Select an event</option>';
+            events.forEach(event => {
+                options += `<option value="${event.id}">${event.name}</option>`;
+            });
+            $('#eventSelect').html(options);
+
+            // Auto-select from URL parameter
+            const urlParams = new URLSearchParams(window.location.search);
+            const eventId = urlParams.get('event_id');
+            if (eventId) {
+                $('#eventSelect').val(eventId).trigger('change');
+            }
+        }
+    });
+}
+
+function loadEventData() {
+    loadStats();
+    loadRegistrations();
+}
+
+function loadStats() {
+    $.ajax({
+        url: `/api/events/${currentEventId}/stats`,
+        success: function(response) {
+            const stats = response.data;
+            $('#stats-container').html(`
+                <div class="card" style="text-align: center;">
+                    <div style="font-size: 36px; font-weight: bold; color: #667eea;">${stats.total_registrations}</div>
+                    <div style="color: #718096;">TOTAL</div>
+                </div>
+                <div class="card" style="text-align: center;">
+                    <div style="font-size: 36px; font-weight: bold; color: #48bb78;">${stats.checked_in}</div>
+                    <div style="color: #718096;">CHECKED IN</div>
+                </div>
+                <div class="card" style="text-align: center;">
+                    <div style="font-size: 36px; font-weight: bold; color: #f56565;">${stats.not_checked_in}</div>
+                    <div style="color: #718096;">NOT CHECKED IN</div>
+                </div>
+                <div class="card" style="text-align: center;">
+                    <div style="font-size: 36px; font-weight: bold; color: #667eea;">${stats.emails_sent}</div>
+                    <div style="color: #718096;">EMAILS SENT</div>
+                </div>
+            `);
+        }
+    });
+}
+
+function loadRegistrations() {
+    $('#registrations-container').html('<div class="loading"><div class="spinner"></div><p>Loading...</p></div>');
+
+    $.ajax({
+        url: `/api/registrations/event/${currentEventId}`,
+        success: function(response) {
+            registrations = response.data;
+            renderRegistrations();
+        },
+        error: function() {
+            $('#registrations-container').html('<p>Failed to load registrations</p>');
+        }
+    });
+}
+
+function renderRegistrations() {
+    const search = $('#searchInput').val().toLowerCase();
+    const filtered = registrations.filter(reg =>
+        reg.name.toLowerCase().includes(search) ||
+        reg.email.toLowerCase().includes(search)
+    );
+
+    if (filtered.length === 0) {
+        $('#registrations-container').html('<p style="text-align: center; padding: 40px; color: #718096;">No registrations found</p>');
+        return;
+    }
+
+    let html = '<table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Status</th><th>Email Sent</th><th>Actions</th></tr></thead><tbody>';
+
+    filtered.forEach(reg => {
+        const statusBadge = reg.checked_in ?
+            '<span style="background: #c6f6d5; color: #22543d; padding: 4px 8px; border-radius: 4px; font-size: 12px;">✓ Checked In</span>' :
+            '<span style="background: #feebc8; color: #7c2d12; padding: 4px 8px; border-radius: 4px; font-size: 12px;">Pending</span>';
+
+        const emailBadge = reg.email_sent ?
+            '<span style="color: #48bb78;">✓ Sent</span>' :
+            '<span style="color: #f56565;">Not Sent</span>';
+
+        html += `
+            <tr>
+                <td>${reg.name}</td>
+                <td>${reg.email}</td>
+                <td>${reg.phone || '-'}</td>
+                <td>${statusBadge}</td>
+                <td>${emailBadge}</td>
+                <td>
+                    ${!reg.checked_in ? `<button class="btn btn-success" onclick="manualCheckIn('${reg.email}')" style="padding: 5px 10px; font-size: 14px;">Check In</button>` : `<button class="btn" onclick="undoCheckIn(${reg.id})" style="padding: 5px 10px; font-size: 14px;">Undo</button>`}
+                    ${!reg.email_sent ? `<button class="btn btn-primary" onclick="sendSingleEmail(${reg.id})" style="padding: 5px 10px; font-size: 14px;">Send Email</button>` : ''}
+                </td>
+            </tr>
+        `;
+    });
+
+    html += '</tbody></table>';
+    $('#registrations-container').html(html);
+}
+
+function syncRegistrations() {
+    if (!currentEventId) {
+        showAlert('Please select an event', 'error');
+        return;
+    }
+
+    $('#syncBtn').prop('disabled', true).text('Syncing...');
+
+    $.ajax({
+        url: `/api/registrations/event/${currentEventId}/sync`,
+        method: 'POST',
+        success: function(response) {
+            showAlert(`Synced ${response.synced} new, updated ${response.updated} existing registrations`, 'success');
+            loadEventData();
+        },
+        error: function(xhr) {
+            showAlert(xhr.responseJSON?.error || 'Sync failed', 'error');
+        },
+        complete: function() {
+            $('#syncBtn').prop('disabled', false).text('Sync Now');
+        }
+    });
+}
+
+function sendBulkEmails() {
+    if (!currentEventId) {
+        showAlert('Please select an event', 'error');
+        return;
+    }
+
+    if (!confirm('Send emails to all registrations who haven\'t received one?')) return;
+
+    $('#sendEmailsBtn').prop('disabled', true).text('Sending...');
+
+    $.ajax({
+        url: `/api/emails/event/${currentEventId}/send-bulk`,
+        method: 'POST',
+        success: function(response) {
+            showAlert(`Sent ${response.results.sent} emails, ${response.results.failed} failed`, 'success');
+            loadEventData();
+        },
+        error: function(xhr) {
+            showAlert(xhr.responseJSON?.error || 'Failed to send emails', 'error');
+        },
+        complete: function() {
+            $('#sendEmailsBtn').prop('disabled', false).text('Send Emails');
+        }
+    });
+}
+
+function sendTestEmail() {
+    const email = $('#testEmail').val();
+    if (!email) {
+        showAlert('Enter an email address', 'error');
+        return;
+    }
+
+    $('#sendTestBtn').prop('disabled', true).text('Sending...');
+
+    $.ajax({
+        url: '/api/emails/test',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({ email: email }),
+        success: function() {
+            showAlert('Test email sent!', 'success');
+            $('#testEmail').val('');
+        },
+        error: function() {
+            showAlert('Failed to send test email', 'error');
+        },
+        complete: function() {
+            $('#sendTestBtn').prop('disabled', false).text('Send Test');
+        }
+    });
+}
+
+function manualCheckIn(email) {
+    $.ajax({
+        url: '/api/checkin/manual',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({ identifier: email, event_id: currentEventId }),
+        success: function(response) {
+            showAlert(response.message, 'success');
+            loadEventData();
+        },
+        error: function(xhr) {
+            showAlert(xhr.responseJSON?.error || 'Check-in failed', 'error');
+        }
+    });
+}
+
+function undoCheckIn(regId) {
+    if (!confirm('Undo check-in?')) return;
+
+    $.ajax({
+        url: `/api/checkin/${regId}/undo`,
+        method: 'POST',
+        success: function() {
+            showAlert('Check-in undone', 'success');
+            loadEventData();
+        },
+        error: function() {
+            showAlert('Failed to undo check-in', 'error');
+        }
+    });
+}
+
+function sendSingleEmail(regId) {
+    $.ajax({
+        url: `/api/emails/registration/${regId}/send`,
+        method: 'POST',
+        success: function() {
+            showAlert('Email sent!', 'success');
+            loadEventData();
+        },
+        error: function() {
+            showAlert('Failed to send email', 'error');
+        }
+    });
+}
+
+function exportCSV() {
+    if (!currentEventId) {
+        showAlert('Please select an event', 'error');
+        return;
+    }
+
+    window.location.href = `/api/registrations/event/${currentEventId}/export`;
+}
+
+function showAlert(message, type) {
+    const alertClass = type === 'success' ? 'alert-success' : 'alert-error';
+    $('#alert-container').html(`<div class="alert ${alertClass}">${message}</div>`);
+    setTimeout(() => $('#alert-container').html(''), 5000);
+}
+</script>
+{% endblock %}

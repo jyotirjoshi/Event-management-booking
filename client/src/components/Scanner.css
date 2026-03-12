@@ -1,0 +1,191 @@
+.scanner-header {
+  text-align: center;
+  margin-bottom: 40px;
+  color: white;
+}
+
+.scanner-header h1 {
+  font-size: 42px;
+  margin-bottom: 10px;
+}
+
+.scanner-header p {
+  font-size: 18px;
+  opacity: 0.9;
+}
+
+.scanner-container {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.scanner-card {
+  min-height: 400px;
+  display: flex;
+  flex-direction: column;
+}
+
+.scanner-card h2 {
+  margin-bottom: 20px;
+  color: #2d3748;
+}
+
+.scanner-start {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  text-align: center;
+}
+
+.scanner-start p {
+  color: #718096;
+  margin-bottom: 20px;
+}
+
+.btn-large {
+  padding: 15px 40px;
+  font-size: 18px;
+}
+
+#qr-reader {
+  border: 2px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+
+.scan-result {
+  margin-top: 20px;
+  padding: 30px;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.scan-result.success {
+  background: #c6f6d5;
+  border: 2px solid #48bb78;
+}
+
+.scan-result.error {
+  background: #fed7d7;
+  border: 2px solid #f56565;
+}
+
+.result-icon {
+  font-size: 48px;
+  margin-bottom: 15px;
+}
+
+.scan-result h3 {
+  margin-bottom: 15px;
+  color: #2d3748;
+}
+
+.result-details {
+  text-align: left;
+  background: white;
+  padding: 15px;
+  border-radius: 8px;
+  margin-top: 15px;
+}
+
+.result-details p {
+  margin: 8px 0;
+  color: #4a5568;
+}
+
+.manual-entry-card h2 {
+  margin-bottom: 10px;
+  color: #2d3748;
+}
+
+.manual-entry-card p {
+  color: #718096;
+  margin-bottom: 20px;
+  font-size: 14px;
+}
+
+.manual-entry-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.recent-checkins h2 {
+  margin-bottom: 20px;
+  color: #2d3748;
+}
+
+.checkin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.checkin-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px;
+  background: #f7fafc;
+  border-radius: 8px;
+  border-left: 4px solid #48bb78;
+}
+
+.checkin-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.checkin-info strong {
+  color: #2d3748;
+  font-size: 16px;
+}
+
+.checkin-email {
+  color: #718096;
+  font-size: 14px;
+}
+
+.checkin-time {
+  color: #4a5568;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+@media (max-width: 968px) {
+  .scanner-container {
+    grid-template-columns: 1fr;
+  }
+
+  .scanner-header h1 {
+    font-size: 32px;
+  }
+
+  .scanner-header p {
+    font-size: 16px;
+  }
+
+  .btn-large {
+    padding: 12px 30px;
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 768px) {
+  .checkin-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .checkin-time {
+    font-size: 12px;
+  }
+}

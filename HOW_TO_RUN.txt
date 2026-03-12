@@ -1,0 +1,307 @@
+================================================================================
+                    EVENT MANAGEMENT SYSTEM - PYTHON VERSION
+                         COMPLETE SETUP & RUN GUIDE
+================================================================================
+
+WHAT THIS SYSTEM DOES:
+----------------------
+✅ Manages MULTIPLE events (different events = different Google Forms/Sheets)
+✅ Syncs registrations from Google Forms (via Google Sheets)
+✅ Sends mass emails with CUSTOM templates (your header, content, footer)
+✅ Generates unique QR codes for each participant
+✅ Scans QR codes at events for instant check-in
+✅ Tracks attendance and email delivery
+✅ Exports data to CSV
+
+
+PREREQUISITES:
+--------------
+1. Python 3.7 or higher
+2. Gmail account (for sending emails)
+3. Google Cloud account (free - for Google Sheets API)
+
+
+================================================================================
+                            SETUP INSTRUCTIONS
+================================================================================
+
+STEP 1: INSTALL PYTHON PACKAGES
+--------------------------------
+Open terminal/command prompt in this folder and run:
+
+    pip install -r requirements.txt
+
+
+STEP 2: GOOGLE CLOUD SETUP (ONE-TIME)
+--------------------------------------
+A. Create Project:
+   1. Go to: https://console.cloud.google.com
+   2. Click "Select a project" → "New Project"
+   3. Name it "Event Management"
+   4. Click "Create"
+
+B. Enable Google Sheets API:
+   1. Go to "APIs & Services" → "Library"
+   2. Search "Google Sheets API"
+   3. Click on it → Click "Enable"
+
+C. Create Service Account:
+   1. Go to "APIs & Services" → "Credentials"
+   2. Click "Create Credentials" → "Service Account"
+   3. Name: "event-service"
+   4. Click "Create and Continue"
+   5. Skip optional steps → Click "Done"
+
+D. Download Credentials:
+   1. Click on the service account you created
+   2. Go to "Keys" tab
+   3. Click "Add Key" → "Create new key"
+   4. Choose "JSON"
+   5. Click "Create" → File downloads
+   6. IMPORTANT: Rename downloaded file to "credentials.json"
+   7. Move it to this project folder
+
+
+STEP 3: SHARE YOUR GOOGLE SHEET
+--------------------------------
+For EACH event's Google Sheet:
+1. Open your Google Sheet (from Google Form responses)
+2. Click "Share" button
+3. Add the service account email (from credentials.json - looks like: xxx@xxx.iam.gserviceaccount.com)
+4. Give it "Editor" access
+5. Click "Share"
+
+
+STEP 4: GMAIL SETUP (FOR SENDING EMAILS)
+-----------------------------------------
+A. Enable 2-Factor Authentication:
+   1. Go to: https://myaccount.google.com/security
+   2. Enable "2-Step Verification" if not enabled
+
+B. Generate App Password:
+   1. Go to: https://myaccount.google.com/apppasswords
+   2. Select "Mail" as app
+   3. Select "Other" as device → Name it "Event System"
+   4. Click "Generate"
+   5. COPY the 16-character password (like: abcd efgh ijkl mnop)
+
+
+STEP 5: CONFIGURE .env.python FILE
+-----------------------------------
+1. Open .env.python file in a text editor
+2. Fill in these values:
+
+    SMTP_EMAIL=your_gmail@gmail.com
+    SMTP_PASSWORD=your_16_char_app_password_here
+
+    COMPANY_NAME=Your Event Company Name
+    SUPPORT_EMAIL=support@yourcompany.com
+
+3. Save the file
+
+
+================================================================================
+                              RUN THE SYSTEM
+================================================================================
+
+WINDOWS:
+--------
+Double-click: run.bat
+
+OR in command prompt:
+    python app.py
+
+
+LINUX/MAC:
+----------
+In terminal:
+    chmod +x run.sh
+    ./run.sh
+
+OR:
+    python3 app.py
+
+
+The system will start at: http://localhost:8000
+
+
+================================================================================
+                            HOW TO USE THE SYSTEM
+================================================================================
+
+STEP 1: CREATE AN EVENT
+------------------------
+1. Open browser: http://localhost:8000
+2. Click "Events" in menu
+3. Click "+ Create New Event"
+4. Fill in details:
+   - Event Name: Your Event Name
+   - Date, Time, Location
+   - Google Sheet ID: Get from your Google Sheet URL
+     (URL looks like: docs.google.com/spreadsheets/d/SHEET_ID_HERE/edit)
+   - Customize Email:
+     * Header: <h1>Welcome to My Event!</h1>
+     * Content: <p>Your custom message here</p>
+     * Footer: <p>Contact: support@myevent.com</p>
+5. Click "Create Event"
+
+
+STEP 2: SYNC REGISTRATIONS
+---------------------------
+1. Go to "Dashboard"
+2. Select your event from dropdown
+3. Click "Sync Now"
+   → This imports all registrations from your Google Form/Sheet
+
+
+STEP 3: SEND EMAILS WITH QR CODES
+----------------------------------
+1. (Optional) Click "Send Test Email" to test your setup
+2. Click "Send Bulk Emails"
+3. Confirm
+   → System sends personalized emails with QR codes to ALL participants
+
+
+STEP 4: CHECK-IN AT EVENT
+--------------------------
+1. Go to "Scanner" page
+2. Click "Start Scanner"
+3. Allow camera access
+4. Point camera at participant's QR code
+   → Instant check-in!
+
+Alternative: Use "Manual Entry" section to check-in by email/ID
+
+
+================================================================================
+                           GOOGLE SHEET FORMAT
+================================================================================
+
+Your Google Form/Sheet should have these columns (minimum):
+- Timestamp (automatic from Google Forms)
+- Name
+- Email
+- Phone (optional)
+
+You can have additional custom fields - they'll be stored automatically.
+
+
+================================================================================
+                              KEY FEATURES
+================================================================================
+
+MULTI-EVENT SUPPORT:
+- Create unlimited events
+- Each event has its own Google Form/Sheet
+- Each event has custom email templates
+
+CUSTOM EMAIL TEMPLATES:
+- Your own header (HTML)
+- Your own content (HTML)
+- Your own footer (HTML)
+- QR code automatically embedded
+
+GOOGLE SHEETS INTEGRATION:
+- Auto-sync from Google Form responses
+- Real-time updates
+- Two-way sync (check-ins update Google Sheet)
+
+QR CODE SYSTEM:
+- Unique QR per participant
+- Embedded in email
+- Scan at event for instant check-in
+
+TRACKING:
+- Who registered
+- Who received email
+- Who checked in
+- Export to CSV
+
+
+================================================================================
+                               TROUBLESHOOTING
+================================================================================
+
+ERROR: "Failed to sync from Google Sheets"
+→ Solution: Make sure you shared the Google Sheet with service account email
+
+ERROR: "Failed to send email"
+→ Solution: Verify Gmail app password (not your regular password!)
+→ Make sure 2-Factor Authentication is enabled first
+
+ERROR: "Scanner not working"
+→ Solution: Allow camera permissions in browser
+→ Use Chrome or Firefox (works best)
+→ Use Manual Entry as backup
+
+ERROR: "credentials.json not found"
+→ Solution: Download from Google Cloud and save in project folder
+
+
+================================================================================
+                            SYSTEM ARCHITECTURE
+================================================================================
+
+havkai/
+├── app.py                  # Main Flask application
+├── models.py               # Database models (Events, Registrations)
+├── requirements.txt        # Python dependencies
+├── credentials.json        # Google Service Account (YOU ADD THIS)
+├── .env.python            # Configuration (YOU EDIT THIS)
+│
+├── services/              # Backend services
+│   ├── google_sheets_service.py  # Google Sheets integration
+│   ├── qr_service.py             # QR code generation
+│   └── email_service.py          # Email sending with templates
+│
+├── routes/                # API endpoints
+│   ├── events.py          # Event management
+│   ├── registrations.py   # Registration management
+│   ├── emails.py          # Email operations
+│   └── checkin.py         # Check-in operations
+│
+├── templates/             # HTML pages
+│   ├── index.html         # Home page
+│   ├── events.html        # Event management
+│   ├── dashboard.html     # Admin dashboard
+│   └── scanner.html       # QR scanner
+│
+└── static/
+    └── qrcodes/           # Generated QR codes
+
+
+================================================================================
+                              PRODUCTION TIPS
+================================================================================
+
+For real production use:
+1. Use PostgreSQL database instead of SQLite
+2. Deploy on Heroku, Railway, or DigitalOcean
+3. Set up HTTPS/SSL
+4. Add authentication for admin pages
+5. Use dedicated email service (SendGrid, AWS SES)
+6. Set up automatic backups
+
+
+================================================================================
+                              SUPPORT & HELP
+================================================================================
+
+If you encounter issues:
+1. Check the terminal/console for error messages
+2. Verify all credentials are correct
+3. Make sure Google Sheet is shared with service account
+4. Test with "Send Test Email" first
+
+
+================================================================================
+                            READY TO START!
+================================================================================
+
+1. pip install -r requirements.txt
+2. Add credentials.json
+3. Edit .env.python
+4. python app.py
+5. Open http://localhost:8000
+
+Happy event managing! 🎉

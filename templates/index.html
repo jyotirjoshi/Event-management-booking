@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Event Management System{% endblock %}
+
+{% block content %}
+<div style="text-align: center; color: white; padding: 60px 20px;">
+    <h1 style="font-size: 48px; margin-bottom: 20px;">Welcome to Event Management System</h1>
+    <p style="font-size: 20px; margin-bottom: 40px;">Manage your events, registrations, and check-ins all in one place</p>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-top: 40px;">
+        <div class="card">
+            <h2>📋 Manage Events</h2>
+            <p>Create and manage multiple events with Google Forms/Sheets integration</p>
+            <a href="/events"><button class="btn btn-primary" style="width: 100%; margin-top: 15px;">Go to Events</button></a>
+        </div>
+
+        <div class="card">
+            <h2>📊 Dashboard</h2>
+            <p>View statistics, sync registrations, and send mass emails</p>
+            <a href="/dashboard"><button class="btn btn-primary" style="width: 100%; margin-top: 15px;">Open Dashboard</button></a>
+        </div>
+
+        <div class="card">
+            <h2>📷 Scanner</h2>
+            <p>Scan QR codes to check in attendees at your event</p>
+            <a href="/scanner"><button class="btn btn-primary" style="width: 100%; margin-top: 15px;">Open Scanner</button></a>
+        </div>
+    </div>
+
+    <div class="card" style="margin-top: 40px; text-align: left;">
+        <h2>🚀 Quick Start Guide</h2>
+        <ol style="line-height: 2; margin-left: 20px;">
+            <li>Create an event and connect it to your Google Sheet</li>
+            <li>Sync registrations from Google Forms responses</li>
+            <li>Send mass emails with QR codes to all participants</li>
+            <li>Use the scanner to check in attendees at the event</li>
+        </ol>
+    </div>
+</div>
+{% endblock %}
